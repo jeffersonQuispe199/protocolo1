@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CargaGo — Prototipo Logística de Carga (HTML / CSS / JS)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">CG</div>
+      <div>
+        <div class="brand-title">CargaGo · Cooperativa y Flota de Carga</div>
+        <div class="brand-sub">Prototipo interactivo HTML5 + CSS3 + JavaScript</div>
+      </div>
+    </div>
+
+    <nav class="role-tabs" aria-label="Roles del sistema">
+      <button class="role-btn active" data-view="cliente">1. Cliente (Cotizar y Rastrear)</button>
+      <button class="role-btn" data-view="conductor">2. Conductor (Socio / Externo)</button>
+      <button class="role-btn" data-view="contable">3. Contabilidad y Gráficos</button>
+      <button class="role-btn" data-view="superadmin">4. Superadmin</button>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================== VISTA 1: CLIENTE ==================== -->
+    <section id="view-cliente" class="view-section active">
+      <div class="section-header">
+        <div>
+          <h1>Portal del Cliente — Selección de Carga, Cotizador y Rastreo</h1>
+          <p>Acceso 100% gratuito · Elige el vehículo por tamaño y peso, calcula por kilómetro y sigue tu pedido en el mapa.</p>
+        </div>
+        <span class="badge badge-emerald">Acceso Cliente: Gratuito</span>
+      </div>
+
+      <div class="grid-2">
+        <!-- Cotizador y Selección Visual -->
+        <div class="card">
+          <div class="card-title">
+            <span>1. Elige tu transporte de carga</span>
+            <span class="badge badge-blue" id="cliente-active-order-badge">Pedido #CG-104</span>
+          </div>
+
+          <div class="vehicle-grid" id="vehicle-selector"></div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="origin-input">Punto de recogida (Origen)</label>
+              <input type="text" id="origin-input" value="Chillogallo, Sur de Quito" />
+            </div>
+            <div class="field">
+              <label for="dest-input">Punto de entrega (Destino)</label>
+              <input type="text" id="dest-input" value="Carcelén Industrial, Norte de Quito" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="distance-input">Distancia estimada (km)</label>
+              <input type="number" id="distance-input" min="1" max="500" step="0.5" value="18" />
+            </div>
+            <div class="field">
+              <label for="cargo-weight-input">Peso aproximado de la carga (kg)</label>
+              <input type="number" id="cargo-weight-input" min="1" max="40000" step="50" value="1200" />
+            </div>
+          </div>
+
+          <div class="quote-box" id="quote-summary"></div>
+
+          <div class="action-bar">
+            <button class="btn btn-primary btn-lg" id="btn-request-freight" style="flex:1;">
+              Solicitar flete ahora
+            </button>
+            <button class="btn btn-ghost btn-lg" id="btn-simulate-step">
+              Avanzar camión en mapa
+            </button>
+          </div>
+        </div>
+
+        <!-- Mapa de Rastreo y Botones de Confirmación/Incidencia del Cliente -->
+        <div class="card">
+          <div class="card-title">
+            <span>2. Rastreo en vivo de tu pedido</span>
+            <span class="badge badge-amber" id="client-shipment-status">En ruta</span>
+          </div>
+
+          <div class="map-frame">
+            <div class="map-overlay-top">
+              <span class="map-pill" id="map-route-label">Ruta: Chillogallo → Carcelén</span>
+              <span class="map-pill" id="map-progress-label">Progreso: 45%</span>
+            </div>
+            <svg viewBox="0 0 600 310" id="client-map-svg">
+              <g stroke="rgba(148,163,184,0.12)" stroke-width="1">
+                <line x1="0" y1="60" x2="600" y2="60" />
+                <line x1="0" y1="120" x2="600" y2="120" />
+                <line x1="0" y1="180" x2="600" y2="180" />
+                <line x1="0" y1="240" x2="600" y2="240" />
+                <line x1="120" y1="0" x2="120" y2="310" />
+                <line x1="240" y1="0" x2="240" y2="310" />
+                <line x1="360" y1="0" x2="360" y2="310" />
+                <line x1="480" y1="0" x2="480" y2="310" />
+              </g>
+              <path id="route-base-line" d="M 85 250 Q 210 190 300 155 T 515 65"
+                    fill="none" stroke="rgba(148,163,184,0.35)" stroke-width="6" stroke-dasharray="8 6" stroke-linecap="round" />
+              <path id="route-active-line" d="M 85 250 Q 210 190 300 155 T 515 65"
+                    fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" />
+
+              <circle cx="85" cy="250" r="10" fill="#10b981" />
+              <text x="85" y="274" fill="#cbd5e1" font-size="11" text-anchor="middle">Origen (Recogida)</text>
+
+              <circle cx="515" cy="65" r="10" fill="#f59e0b" />
+              <text x="515" y="90" fill="#cbd5e1" font-size="11" text-anchor="middle">Destino (Entrega)</text>
+
+              <g id="client-truck-marker" transform="translate(275, 165)">
+                <circle r="16" fill="rgba(56,189,248,0.22)" />
+                <rect x="-12" y="-8" width="24" height="16" rx="4" fill="#38bdf8" stroke="#090d16" stroke-width="2" />
+                <circle cx="-6" cy="9" r="3.5" fill="#f8fafc" />
+                <circle cx="6" cy="9" r="3.5" fill="#f8fafc" />
+              </g>
+            </svg>
+          </div>
+
+          <div style="margin-top: 14px;">
+            <div style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 8px;">
+              <strong>Confirmación o reporte del cliente:</strong>
+            </div>
+            <div class="action-bar">
+              <button class="btn btn-success btn-lg" id="btn-client-confirm" style="flex:1;">
+                Pedido recibido conforme
+              </button>
+              <button class="btn btn-danger btn-lg" id="btn-client-not-arrived" style="flex:1;">
+                Pedido no ha llegado
+              </button>
+              <button class="btn btn-warning btn-lg" id="btn-client-rejected">
+                Pedido rechazado
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 2: CONDUCTOR ==================== -->
+    <section id="view-conductor" class="view-section">
+      <div class="section-header">
+        <div>
+          <h1>Vista del Conductor — Socio vs. Externo, Navegación y Entrega</h1>
+          <p>Socios de la asociación: uso gratuito. Conductores externos nuevos: recarga mínima de $1.00 USD para operar.</p>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <select id="driver-type-select" class="field" style="background:var(--bg-secondary); color:var(--text-main); border:1px solid var(--border-subtle); padding:8px 12px; border-radius:8px;">
+            <option value="socio">Conductor Socio (Asociación - Gratis)</option>
+            <option value="externo">Conductor Externo Nuevo (Recarga mín. $1.00)</option>
+          </select>
+          <span class="badge badge-emerald" id="driver-wallet-badge">Saldo: $0.00 (Socio Gratis)</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Billetera y Recarga -->
+        <div class="card">
+          <div class="card-title">
+            <span>Estado de Habilitación y Billetera</span>
+            <span class="badge badge-blue" id="driver-status-pill">Habilitado para recibir carga</span>
+          </div>
+
+          <p id="driver-policy-text" style="font-size:0.88rem; color:var(--text-muted); margin-bottom:14px;">
+            Como <strong>Socio de la Asociación</strong>, no necesitas recargar saldo para aceptar fletes.
+          </p>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="recharge-amount">Monto a recargar ($ USD)</label>
+              <input type="number" id="recharge-amount" min="1" step="0.50" value="1.00" />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button class="btn btn-primary btn-lg" id="btn-recharge-wallet">
+                Recargar billetera
+              </button>
+            </div>
+          </div>
+
+          <div class="quote-box" style="margin-top:10px;">
+            <div class="quote-line"><span>Pedido asignado:</span><strong id="driver-order-code">#CG-104</strong></div>
+            <div class="quote-line"><span>Vehículo / Carga:</span><strong id="driver-order-vehicle">Camión Mediano (1,200 kg)</strong></div>
+            <div class="quote-line"><span>Punto exacto de entrega:</span><strong id="driver-order-dest">Carcelén Industrial, Norte de Quito</strong></div>
+            <div class="quote-line"><span>Tarifa del flete:</span><strong id="driver-order-price">$45.00</strong></div>
+          </div>
+        </div>
+
+        <!-- Mapa de Entrega, Google Maps y Botones de Estado del Conductor -->
+        <div class="card">
+          <div class="card-title">
+            <span>Mapa de Entrega y Navegación Externa</span>
+            <span class="badge badge-amber" id="driver-trip-state">En ruta</span>
+          </div>
+
+          <div class="map-frame" style="height:210px;">
+            <svg viewBox="0 0 600 210">
+              <g stroke="rgba(148,163,184,0.12)" stroke-width="1">
+                <line x1="0" y1="50" x2="600" y2="50" />
+                <line x1="0" y1="105" x2="600" y2="105" />
+                <line x1="0" y1="160" x2="600" y2="160" />
+                <line x1="150" y1="0" x2="150" y2="210" />
+                <line x1="300" y1="0" x2="300" y2="210" />
+                <line x1="450" y1="0" x2="450" y2="210" />
+              </g>
+              <path d="M 90 165 L 505 55" stroke="#22d3ee" stroke-width="6" stroke-linecap="round" />
+              <circle cx="90" cy="165" r="9" fill="#10b981" />
+              <text x="90" y="188" fill="#cbd5e1" font-size="11" text-anchor="middle">Recogida</text>
+              <circle cx="505" cy="55" r="11" fill="#f43f5e" stroke="#fff" stroke-width="2" />
+              <text x="505" y="80" fill="#fda4af" font-size="11" text-anchor="middle">Dejar producto aquí</text>
+            </svg>
+          </div>
+
+          <div class="action-bar">
+            <a id="btn-gmaps-pickup" class="btn btn-ghost btn-lg" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=-0.2850,-78.5450">
+              Google Maps: Recogida
+            </a>
+            <a id="btn-gmaps-dropoff" class="btn btn-primary btn-lg" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=-0.0880,-78.4720">
+              Google Maps: Entrega
+            </a>
+          </div>
+
+          <div class="action-bar">
+            <button class="btn btn-success btn-lg" id="btn-driver-delivered" style="flex:1;">
+              Pedido dejado / Entregado
+            </button>
+            <button class="btn btn-danger btn-lg" id="btn-driver-rejected" style="flex:1;">
+              Pedido rechazado
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 3: CONTABILIDAD Y GRÁFICOS ==================== -->
+    <section id="view-contable" class="view-section">
+      <div class="section-header">
+        <div>
+          <h1>Módulo Contable y Gráficos en Tiempo Real</h1>
+          <p>Control centralizado de ingresos por fletes, recargas de conductores externos, recorridos realizados y estados de entrega.</p>
+        </div>
+        <button class="btn btn-ghost" id="btn-export-csv">Exportar resumen CSV</button>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:18px;" id="accounting-kpis"></div>
+
+      <div class="grid-2" style="margin-bottom:18px;">
+        <div class="card">
+          <div class="card-title">Ingresos por Categoría de Vehículo ($ USD)</div>
+          <svg id="chart-revenue-svg" viewBox="0 0 500 220" style="width:100%; height:220px;"></svg>
+        </div>
+        <div class="card">
+          <div class="card-title">Recorridos Realizados (km) por Día</div>
+          <svg id="chart-km-svg" viewBox="0 0 500 220" style="width:100%; height:220px;"></svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Registro Contable de Operaciones y Estados de Entrega</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Vehículo</th>
+                <th>Ruta</th>
+                <th>Distancia</th>
+                <th>Monto ($ USD)</th>
+                <th>Tipo Conductor</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="accounting-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 4: SUPERADMIN ==================== -->
+    <section id="view-superadmin" class="view-section">
+      <div class="section-header">
+        <div>
+          <h1>Panel de Superadmin — Parametrización Dinámica</h1>
+          <p>Modifica pesos máximos por transporte, tarifas por kilómetro, monto mínimo de recarga y reglas globales sin tocar código.</p>
+        </div>
+        <button class="btn btn-success" id="btn-save-superadmin">Guardar cambios en sistema</button>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-title">Parámetros Generales de Cobro, Billetera y Tiempos</div>
+        <div class="form-row">
+          <div class="field">
+            <label for="param-min-recharge">Recarga mínima conductores externos ($ USD)</label>
+            <input type="number" id="param-min-recharge" min="0" step="0.50" value="1.00" />
+          </div>
+          <div class="field">
+            <label for="param-base-fare">Tarifa base mínima por flete ($ USD)</label>
+            <input type="number" id="param-base-fare" min="0" step="0.50" value="5.00" />
+          </div>
+          <div class="field">
+            <label for="param-return-fee">Recargo por rechazo / retorno ($ USD)</label>
+            <input type="number" id="param-return-fee" min="0" step="0.50" value="4.00" />
+          </div>
+          <div class="field">
+            <label for="param-claim-minutes">Ventana reporte "No ha llegado" (min)</label>
+            <input type="number" id="param-claim-minutes" min="5" step="5" value="30" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Configuración por Tipo de Vehículo (Peso Máximo y Precio por Km)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Categoría</th>
+                <th>Peso Máximo (kg)</th>
+                <th>Precio por Km ($ USD)</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="superadmin-vehicles-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast-box"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
